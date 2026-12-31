@@ -15,6 +15,26 @@ test('当前 DSH 的 defineTool 可编译所有工具参数', { skip: process.en
 })
 
 const files = [{ path: 'folder/SKILL.md', content: '---\nname: example\ndescription: demo\n---\n# example' }]
+test('组合隔离、重启保留、删组只移除一项及恢复跟随', async t => {
+  const { rpc, create, post } = await fixture(t)
+  for (const id of ['a','b','c']) await rpc('create-group',{ id })
+  await rpc('set-default-group',{groupId:'c'})
+  const set = groupIds => rpc('set-session-group',{sessionId:'first',groupIds})
+  const get = (sessionId='first') => create().call('get-session',{sessionId})
+  assert.deepEqual((await set(['a','b','c'])).activeGroup,['a','b','c'])
+  assert.deepEqual((await get()).activeGroup,['a','b','c'])
+  assert.equal((await get('other')).activeGroup,'c')
+  for (const groupIds of [[],['a','a'],['a','__all_on__'],['b','absent'],['','a']]) {
+    assert.equal((await post({method:'set-session-group',payload:{sessionId:'first',groupIds}})).status,400)
+  }
+  await rpc('delete-group',{id:'b'})
+  assert.deepEqual((await get()).activeGroup,['a','c'])
+  await rpc('delete-group',{id:'c'})
+  assert.equal((await get()).activeGroup,'a')
+  await rpc('delete-group',{id:'a'})
+  assert.equal((await get()).fromOverride,false)
+})
+
 test('图标配色、复制、置顶与排序跨重载保持；拒绝部分顺序', async t => {
   const { rpc, create, post } = await fixture(t)
   const a = {id:'one', name:'One', icon:'chip', color:'teal', skills:[{name:'demo',enabled:false}]}

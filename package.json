@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-manager",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "Manage local DSH skills, edit groups in batches and select independent session overrides without renaming skill files.",
   "type": "module",
   "main": "lib/index.js",

@@ -9,6 +9,15 @@ const item = (name, source = 'user-dsh', extra = {}) => ({ name, description: na
 const row = name => ({ name, sourceDir: '/library', dirName: name })
 const file = name => path.resolve('/library', name, 'SKILL.md')
 
+test('多个组的启用成员取并集，去重且忽略缺失及全禁用项', () => {
+  const state = {groups:[
+    {id:'a',skills:[{name:'one'},{name:'both'},{name:'two',enabled:false}]},
+    {id:'b',skills:[{name:'two'},{name:'both'},{name:'absent'},{name:'off',enabled:false}]},
+  ]}
+  const all = ['one','two','both','off','extra']
+  for (const ids of [['a','b'],['b','a']]) assert.deepEqual(computeVisibleNames(state,all,ids),new Set(['one','two','both']))
+})
+
 function fixture(options = {}) {
   const events = new Map()
   const state = { defaultGroup: '__all_off__', perSessionGroups: {}, groups: [] }

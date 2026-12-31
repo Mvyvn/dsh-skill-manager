@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0]
+
+- Combine multiple groups per session, preview the distinct skill count and apply the selection in one step. Existing single-group overrides remain valid.
+
 ## [2.2.1]
 
 - Accept DSH 0.4.0-rc.1 and compatible 0.4 releases while keeping the previous 0.3 range. No version exemption or data migration is required.
