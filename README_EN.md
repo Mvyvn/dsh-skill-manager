@@ -1,109 +1,117 @@
+[![DSH Skill Manager · Import skills, organize groups and choose one per session](https://cdn.jsdelivr.net/gh/Mvyvn/dsh-skill-manager@99b61de3a3b07a100f75d25c51524176ccf58cb0/artwork/cover.jpg)](artwork/cover.jpg)
+
+<p align="center">
+  <a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="DeepSeek Harness Web" src="https://img.shields.io/badge/DSH-Web-4D6BFE?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Skill Manager 1.3.4" src="https://img.shields.io/badge/Skill_Manager-1.3.4-08796e?style=flat-square"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-92621a?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">简体中文</a> · <b>English</b>　｜　<a href="#-installation">Install</a> · <a href="#-quick-start">Quick start</a> · <a href="#-skill-visibility">Skill visibility</a> · <a href="docs/README.md">Docs (中文)</a>
+</p>
+
 # DSH Skill Manager
 
-A skill-manager plugin for [DSH](https://github.com/deepseek-ai/dsh). Loads automatically with every `dsh web` start — no approval needed.
+Debug firmware in one [DeepSeek Harness Web](https://github.com/deepseek-ai/deepseek-harness) session and write a paper in another. Set **Embedded** as the default skill group, then pick **Writing** in the second session’s input bar. With the `scope` engine, the two sessions can use different skills at the same time.
 
-- **Scan / import / upload** — list skills under the source roots (`~/.agents/skills`, `$DSH_HOME/skills`), copy them into `$DSH_HOME/skills` with one click, or upload a `.zip` / folder from the browser
-- **Group enable & disable** — create groups, assign skills, toggle per-skill enablement; disabling means atomically renaming `SKILL.md` → `SKILL.md.disable` (no content writes, concurrency-safe)
-- **Default group** — shapes every session's catalog; reserved id `__all_off__` = all disabled
-- **Per-session picker** — a dropdown at the left of the input bar for per-session overrides
-- **All-Chinese UI** with official DSH theme tokens; `skillmg_*` model tools let the AI manage everything on its own
+[![Example: the default group includes build-cmake and can-debug. The writing session uses paper-lookup and docx.](https://cdn.jsdelivr.net/gh/Mvyvn/dsh-skill-manager@99b61de3a3b07a100f75d25c51524176ccf58cb0/artwork/groups-en.png)](artwork/groups-en.png)
 
-## Screenshots
+## 📦 Installation
 
-| Skill import | Group management | Per-session picker |
-| :---: | :---: | :---: |
-| ![ui-import](screenshots/ui-import.png) | ![ui-groups](screenshots/ui-groups.png) | ![ui-picker](screenshots/ui-picker.png) |
+Run `dsh web` once to create the `web` profile. Then use the commands for your platform.
 
-## Installation
-
-Prerequisite: `dsh web` started at least once (a web profile must exist).
+**Windows · PowerShell**
 
 ```powershell
-# Windows
 git clone https://github.com/Mvyvn/dsh-skill-manager.git
 cd dsh-skill-manager
 powershell -ExecutionPolicy Bypass -File scripts/install.ps1
 ```
 
+**macOS / Linux · Bash**
+
 ```bash
-# macOS / Linux
 git clone https://github.com/Mvyvn/dsh-skill-manager.git
 cd dsh-skill-manager
 bash scripts/install.sh
 ```
 
-The script installs the plugin into `$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/` (`$DSH_HOME` defaults to `~/.dsh`), then **fully restart `dsh web`** (stop and start the process — a page refresh is not enough). You can also copy `lib/`, `cordis.patch.yml` and `package.json` into that directory manually.
+**Stop and restart `dsh web`**. Refreshing the page is not enough. The interface is in Chinese: look for **Skill 管理** in Settings and **技能组** in the input bar. If the installer suggests adding the `skill-only` preset, [check the active engine](#-skill-visibility) first. You can skip that step with `scope`.
 
-Verify: a "Skill 管理" section appears in Settings; a "技能组：" dropdown appears at the left of the input bar.
+## 🎯 Quick start
 
-## Quick start
+1. **[Import skills](screenshots/ui-import.png)**. Go to Settings → Skill 管理 → 技能导入. Select skills and click 导入所选. Already imported them? Go straight to groups.
+2. **[Create a group](screenshots/ui-groups.png)**. Open 分组管理, enter a name and click 新建分组. Click a card to add or remove a skill. Uncheck 启用 to disable it in just that group. A skill can belong to several groups.
+3. **[Choose a group](screenshots/ui-picker.png)**. Click 设为默认 to set a default. Use 技能组 in the input bar to pick a different group for this session, or 跟随默认 to clear the override.
 
-1. Settings → **Skill 管理 → 技能导入**: check the skills you want and click 导入所选;
-2. Switch to **分组管理**: create a group and assign skills to it;
-3. Click 设为默认 — every session's catalog switches immediately;
-4. Want the AI to manage it? Just ask "把 xxx 技能分到 xxx 组".
+You can also ask the agent to check your setup before changing anything:
 
-## ⚠️ Make group switching actually work (the skill-only preset)
+> Which skill group is this session using? List the enabled skills in that group without changing any groups or defaults.
 
-DSH loads skills from multiple roots by default (`~/.agents/skills`, project roots, the bundled dir). Group enable/disable only touches the import-target copy — if DSH still finds the same skill in another root, switching groups has no visible effect. The fix is an agent preset that discovers `$DSH_HOME/skills` only; this repo ships a one-command applier:
+Browser uploads accept `.zip` files and folders. Only text files are imported. Existing files are skipped. The limit is 2 MiB per file, with a 16 MB text limit per batch in the interface.
+
+## 🔍 Skill visibility
+
+Ask the agent to run `skillmg_get_config` and check `engine`. The default `auto` setting checks whether DSH supports per-session groups.
+
+| Active engine | Who sees the change? | What happens to skill files? |
+| :-- | :-- | :-- |
+| `scope` | A session’s pick takes effect on its next step. Sessions without a pick follow the default. | A one-time migration restores old `SKILL.md.disable` files. Later switches save the selection without renaming skill files. |
+| `rename` | Sessions share the same files, so switching groups can affect other sessions. | The plugin renames `SKILL.md` to `SKILL.md.disable` or back without editing the contents. |
+
+**Disable all** applies to managed skills. The `skill-grouping` guide stays visible. Groups do not filter project or bundled skills outside the plugin’s scan results.
+
+<details>
+<summary><b>Using rename and still seeing a disabled skill?</b></summary>
+
+DSH may be loading another copy from the project or a different source. On DSH 0.1.7 or later, you can restrict discovery to the import directory. Preview the change from the repository root first:
 
 ```bash
-node scripts/apply-skill-only-preset.mjs             # append the preset and make it the default
-node scripts/apply-skill-only-preset.mjs --refresh   # re-align with the official plugin list after a DSH upgrade
-node scripts/apply-skill-only-preset.mjs --dry-run   # show what would be written
+node scripts/apply-skill-only-preset.mjs --dry-run
 ```
 
-The script copies the full capability set from the `@deepseek-ai/dsh-web-app/presets/standard.patch.yml` **you actually have installed**, and narrows only its `skill-filesystem` row to a single root (`includeDefaultRoots: false` + `customSkillDirs: [import target]`), so it cannot drift from the official preset across DSH upgrades. It backs up the profile's `cordis.patch.yml` before writing. Then **fully restart `dsh web`**. Details: [docs/how-it-works.md](docs/how-it-works.md#5-多根加载问题与-skill-only-预设).
+To apply it, run the command again without `--dry-run`. The script backs up the profile’s `cordis.patch.yml`, builds `skill-only` from your installed `standard` preset and makes it the default. **Restart `dsh web`** to apply the change. Use `--refresh` after upgrading DSH to regenerate the preset. See [Multiple roots and preset migration (中文)](docs/how-it-works.md#5-多根加载问题与-skill-only-预设).
 
-> **DSH version difference**: from 0.1.7 presets are **declarative rows** in the profile composition (`@deepseek-ai/dsh-agent-preset`), with the default coming from the `agent-preset-registry` row's `config.default`; 0.1.6 and earlier used a `$DSH_HOME/.agent-presets/<id>/` directory plus `settings.yaml` (`agent-presets.default`). **The old directory form was removed entirely in 0.1.7** (`settings.yaml` survives only as `settings.yaml.imported`), and leaving a preset there makes session resume fail with `Unknown agent preset: <id> (gateway/internal)`.
+</details>
 
-## Configuration
+---
 
-Everything lives in `$DSH_HOME/skill-mgmt.json` (writes guarded by a cross-process lock):
+## ⚙️ Configuration and tools
 
-| Field | Meaning |
-| --- | --- |
-| `sourceDirs` | Skill source directories (default `~/.agents/skills`, `$DSH_HOME/skills`) |
-| `importTarget` | Import target (default `$DSH_HOME/skills`) |
-| `groups` | Group array: `{id, name, skills: [{name, enabled}]}` |
-| `defaultGroup` | Default group id; `null` = all enabled; `__all_off__` = all disabled |
-| `perSessionGroups` | Per-session overrides (recorded only; the catalog is still shaped by the default group) |
-| `disabled` | Currently disabled skills (dirName → true) |
+<details>
+<summary><b>Install location, scan directories and settings</b></summary>
 
-## AI-driven management (`skillmg_*` tools)
+`$DSH_HOME` defaults to `~/.dsh`. The installer copies `lib/`, `cordis.patch.yml` and `package.json` to `$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/`. The plugin stores settings in `$DSH_HOME/skill-mgmt.json` and uses a cross-process lock for writes.
 
-| Tool | Purpose |
-| --- | --- |
-| `skillmg_get_config` / `skillmg_scan` | Show config, list skills |
-| `skillmg_import` | Import skills (`overwrite` supported) |
-| `skillmg_create_group` / `skillmg_update_group` / `skillmg_delete_group` | Group management |
-| `skillmg_set_default_group` | Set the default group (empty = all enabled, `__all_off__` = all disabled) |
-| `skillmg_set_session_group` / `skillmg_get_session` | Per-session group override |
-| `skillmg_debug_catalog` | Runtime catalog snapshot (diagnostics) |
+| Field | Purpose |
+| :-- | :-- |
+| `sourceDirs` / `importTarget` | By default, scan `~/.agents/skills` and `$DSH_HOME/skills` and import into the latter. |
+| `groups` | Each group has an `id`, a `name` and a `skills` list. Each member has a `name` and an `enabled` flag. |
+| `defaultGroup` | `null` enables all, `__all_off__` disables all, or supply a group ID. |
+| `perSessionGroups` | Saved session picks. Following the default removes that session’s override. |
+| `engine` | `auto` (default), `scope` or `rename`. |
+| `disabled` / `scopeNormalized` | Legacy rename records and the completion flag for the one-time migration to `scope`. |
 
-## Project layout
+</details>
 
-```
-dsh-skill-manager/
-├── lib/          # host index.js + browser client.js
-├── presets/      # preset-format notes (0.1.7+: generated by scripts/apply-skill-only-preset.mjs)
-├── skills/       # auto-maintained companion skill skill-grouping
-├── scripts/      # install.ps1 / install.sh + apply-skill-only-preset.mjs
-├── docs/         # architecture, how-it-works, getting-started
-├── screenshots/
-├── cordis.patch.yml
-└── package.json
-```
+---
 
-## How it works & limitations
+<details>
+<summary><b>Agent tools: skillmg_*</b></summary>
 
-- Disable = atomically rename `SKILL.md` → `SKILL.md.disable`, and the skill vanishes from the catalog; enable = rename back. Relies on DSH (rc series) discovering only the exact filename `SKILL.md`; if that changes upstream, fall back to the `disable-model-invocation` field scheme (the code is compatible and cleans up legacy markers).
-- Multi-root loading bypasses group switching — run `scripts/apply-skill-only-preset.mjs` to enable the **skill-only preset** as described above.
-- **DSH 0.1.7+** validates every tool body against its declared output schema (this plugin declares `{ type: 'json' }`); 0.1.6 and earlier do not, so the plugin supports both branches.
-- Per-session overrides (`perSessionGroups`) are recorded only; the catalog is still shaped by the default group.
-- Developed and tested mainly on Windows; macOS/Linux paths use `~` / `$DSH_HOME` semantics — feedback welcome.
-- Browser upload supports text files only (the SKILL.md scenario), ≤2MB per file, ≤16MB total.
+| Action | Tools |
+| :-- | :-- |
+| Read settings, scan skills and list groups | `skillmg_get_config`, `skillmg_scan`, `skillmg_list_groups` |
+| Import or delete an imported copy | `skillmg_import`, `skillmg_delete` |
+| Create, update or delete a group | `skillmg_create_group`, `skillmg_update_group`, `skillmg_delete_group` |
+| Set the default group | `skillmg_set_default_group` |
+| Inspect or change a session’s group | `skillmg_get_session`, `skillmg_set_session_group` |
+| Inspect the runtime skill catalog | `skillmg_debug_catalog` |
 
-## License
+Group updates replace the membership list, so pass the full list. Deleting an imported copy also removes that skill from every group.
 
-[MIT](LICENSE) © 2026 沐云 (Mvyvn)
+</details>
+
+---
+
+[How session groups work (中文)](docs/how-it-works.md#8-按会话的可见性引擎scope-engine) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Mvyvn/dsh-skill-manager/issues) · [MIT](LICENSE) © 2026 沐云 (Mvyvn)
