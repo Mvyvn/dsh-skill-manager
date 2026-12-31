@@ -1,23 +1,26 @@
 {
   "name": "dsh-skill-manager",
-  "version": "1.3.4",
-  "description": "DSH Skill Manager — scan/import/upload skills, per-session group enable/disable that reshapes the model skill catalog, default group + per-session picker, all-Chinese web UI. DSH >= 0.1.7 gets an in-memory per-session engine (no disk writes, sessions can hold different groups at once); older DSH falls back to the atomic SKILL.md rename engine plus the bundled skill-only agent-preset applier.",
+  "version": "2.2.1",
+  "description": "Manage local DSH skills, edit groups in batches and select independent session overrides without renaming skill files.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
-    "presets",
-    "scripts",
+    "locale/*.json",
+    "icon.svg",
     "skills",
     "cordis.patch.yml"
   ],
   "scripts": {
-    "check": "node --check lib/index.js && node --check lib/client.js"
+    "check": "node --check lib/index.js && node --check lib/client.js && node --check lib/scope-engine.js && node --check lib/files.js && node --check lib/manager.js && node --check lib/transport.js && node --check lib/insights.js && node --check lib/translations.js && node --check lib/model.js",
+    "test": "node --test"
   },
   "dsh": {
     "bundle": {
@@ -26,12 +29,18 @@
     "client": {
       "inject": [
         "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-slots"
       ],
       "platform": "web"
     }
   },
+  "dependencies": { "yaml": "^2.8.1" },
   "peerDependencies": {
+    "@deepseek-ai/dsh-scope": "*",
+    "@deepseek-ai/dsh-client-locale": "*",
+    "@deepseek-ai/dsh-client-ui-layout": "*",
     "@deepseek-ai/dsh-tools": "*",
     "@deepseek-ai/dsh-client-runtime": "*",
     "@deepseek-ai/dsh-client-ui-slots": "*"
@@ -55,6 +64,7 @@
     "url": "https://github.com/Mvyvn/dsh-skill-manager/issues"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.1"
   }
 }

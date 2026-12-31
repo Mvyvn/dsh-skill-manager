@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1]
+
+- Accept DSH 0.4.0-rc.1 and compatible 0.4 releases while keeping the previous 0.3 range. No version exemption or data migration is required.
+
+## [2.2.0]
+
+- Added a sidebar Skill Manager panel and on-demand default-model translations in ten languages, with per-source caching, comparison, search and batch progress.
+
+## [2.1.0]
+
+- Search and preview groups in the composer, customize icons and colors, pin, duplicate and reorder groups.
+- Preview Markdown, sort by local usage, undo draft edits and reverse recent UI file batches with conflict checks.
+
+## [2.0.0] — DSH 0.3.0-rc.2
+
+- Use one scoped provider per agent and preserve project winners. Report the actual session default, overrides and sync errors.
+- Share one manager across the API and tools. Serialize updates, check draft revisions, and atomically persist the configuration.
+- Validate skill metadata and paths, copy binary resources, preview declared upload targets and roll back staged changes on configuration failure.
+- Rebuild the bilingual settings page and native session picker with filtered batch selection, conflict recovery and keyboard-friendly confirmations.
+- Legacy disk toggling, preset modification and standalone installer scripts are not part of the 2.x distribution.
+
 ## [1.3.4] - 2026-09-24
 
 ### Fixed

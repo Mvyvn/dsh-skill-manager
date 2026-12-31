@@ -1,121 +1,42 @@
-# DSH Skill Manager
+# DSH Skill Manager 2 · 技能管理器
 
-为 [DSH](https://github.com/deepseek-ai/dsh) 打造的技能管理器插件，随 `dsh web` 启动自动加载（无需审批）。
+![技能管理器](artwork/cover.jpg)
 
-- **扫描 / 导入 / 上传**：列出来源目录（`~/.agents/skills`、`$DSH_HOME/skills`）的全部技能，一键复制进 `$DSH_HOME/skills`，或浏览器上传 `.zip` / 文件夹
-- **分组启停**：建组、加技能、组内停用；停用即把 `SKILL.md` 原子改名为 `SKILL.md.disable`（零内容写入、并发安全）
-- **默认组**：控制所有会话的模型技能目录；保留 id `__all_off__` = 全部禁用
-- **会话级选择器**：聊天输入栏左侧下拉，为当前会话单独指定分组
-- **全中文 UI**，官方 DSH 主题 token；`skillmg_*` 模型工具让 AI 可自主完成全部管理
+适配 DSH `^0.3.0-rc.2 || ^0.4.0-rc.1`。从侧栏或设置进入**技能管理**；聊天输入栏的技能组选择器只切换当前会话。 [English](README_EN.md)
 
-## 截图
+[查看按会话分组示意图（旧版界面）](artwork/groups-zh.png)
 
-| 技能导入 | 分组管理 | 会话级选择器 |
-| :---: | :---: | :---: |
-| ![ui-import](screenshots/ui-import.png) | ![ui-groups](screenshots/ui-groups.png) | ![ui-picker](screenshots/ui-picker.png) |
+## 使用
 
-## 安装
+1. 在**技能库**搜索名称或描述，筛选来源、导入状态、异常和已选项。全选只覆盖当前筛选结果。展开详情可核对实际来源。
+2. 导入会把来源复制到 `$DSH_HOME/skills`。上传文件夹或 ZIP 时以 YAML 的 `name` 确定身份，先预览实际目标。每批最多 500 个文件、单个 8 MiB、解压后共 16 MiB。仅导入可信内容。覆盖保留未同名的本地资源；删除会移除目标副本及所有组中的成员记录，可能删掉仅存的副本。
+3. 在**分组管理**建组、编辑成员和组内启停，最后保存。切页会提示未保存更改；若其他人同时改了同一组，可保留草稿另存新组。
+4. **默认分组**影响跟随默认的会话。输入栏可以选择跟随、单独全开、单独全关或指定分组。删除默认组后默认全开，引用被删组的会话恢复跟随。
 
-前置条件：已启动过一次 `dsh web`（需已生成 web profile）。
+## 2.2 技能翻译和侧栏管理
 
-```powershell
-# Windows
-git clone https://github.com/Mvyvn/dsh-skill-manager.git
-cd dsh-skill-manager
-powershell -ExecutionPolicy Bypass -File scripts/install.ps1
-```
+侧栏「技能管理」或设置页都能进入技能库。展开单条点「翻译此项」，或先勾选再点「翻译已选」；未勾选时批量范围是当前筛选结果。批量操作前会列出名称和数量，按顺序处理，停止后已发出的请求仍可能计费。默认简体中文，可切换语言、对照原文、按译名搜索。
 
-```bash
-# macOS / Linux
-git clone https://github.com/Mvyvn/dsh-skill-manager.git
-cd dsh-skill-manager
-bash scripts/install.sh
-```
+每次需要新译文时读取 DSH 默认模型，只提交技能 ID、描述、目标语言以及翻译指令，不发送正文、对话或本地路径。成功结果按 ID、原描述与语言存入 `$DSH_HOME/skill-mgmt-translations/`，切换模型不会重复计费。失败可重试；原文件和调用 ID 保持不变。
 
-脚本把插件装入 `$DSH_HOME/profiles/web/node_modules/dsh-skill-manager/`（`$DSH_HOME` 默认 `~/.dsh`），然后**完全重启 `dsh web`**（结束进程重开，不是刷新页面）。也可手动复制 `lib/`、`cordis.patch.yml`、`package.json` 到同目录。
+## 2.1 新功能
 
-验证：设置里出现「Skill 管理」侧栏；聊天输入栏左侧出现「技能组：」下拉。
+- 输入栏点开分组面板，按组名或启用的技能名搜索，悬停或用方向键预览，回车切换，Esc 关闭。底部可直接进入管理。分组支持图标配色、复制、置顶，以及同一置顶区内的拖放和键盘排序。
+- 分组草稿可撤销、重做最近 50 步成员或样式调整。技能库支持撤销批选。界面导入、上传或删除后，60 秒内可撤销最近一批成功项；下一批成功写入、分组变更、宿主重启或外部修改可能使撤销失效。临时备份位于目标目录的隐藏子目录。
+- 展开技能可预览 Markdown 正文（最多 64 KiB，不加载远程图片）。使用次数只统计本版本运行后成功的 `skill` 工具调用，按名称合并，不回填历史，也不计入预览。`$DSH_HOME/skill-mgmt-usage.json` 单独保存统计起点、名称、次数和最后时间，不记录对话。
 
-## 快速上手
+## 作用域与兼容性
 
-1. 设置 → **Skill 管理 → 技能导入**：勾选技能，点「导入所选」；
-2. 切到 **分组管理**：新建分组，把技能加入；
-3. 点「设为默认」→ 所有会话的技能目录立即切换为该分组；
-4. 想让 AI 自己管？直接对它说「把 xxx 技能分到 xxx 组」即可。
+- 按 Agent 的实际工作目录过滤本地技能，下一步更新。管理指南 `skill-grouping`、项目同名技能、内置和其他来源的技能不在全关范围内。分组是目录可见性设置，不是权限控制。
+- 保留旧版 `skill-mgmt.json` 的分组、默认、来源和会话覆盖。技能目录存在问题时先核对“需检查”。不自动改写旧 `.disable` 文件、第三方 frontmatter 或来源目录。旧版改名引擎与修改预设的安装脚本不再适用于 2.x。
+- 事务在进程内串行，跨进程借助文件锁，写入前重读最新配置。失败时尝试恢复原副本。异常断电时应先检查残留 `.skillmg-*` 备份和锁文件，勿直接删除。
 
-## ⚠️ 技能可见性：两套引擎（skill-only 预设已非必需）
+## 本地开发
 
-插件控制"模型能看到哪些技能"有两套引擎，启动时自动选择（`skillmg_get_config` 的 `engine` 字段可查）：
+在源码根目录执行 `npm ci --ignore-scripts --legacy-peer-deps`，然后 `npm run check` 和 `npm test`。DSH 相关 peer 由宿主提供。使用 DSH 插件管理器添加本地目录；链接安装后保留源码目录和依赖。发布前用 `npm pack --dry-run` 检查资源。
 
-| 引擎 | 何时使用 | 行为 |
-| :--- | :--- | :--- |
-| **scope（新，推荐）** | DSH ≥ 0.1.7 且按会话分层可用（启动时自动探测） | 在**每个会话自己的注册表层**里隐藏/放行技能：选组**只影响这一个会话**、下一步生效、**完全不动磁盘**；两个会话可同时使用不同分组 |
-| rename（旧，自动回退） | 探测失败，或配置 `engine: "rename"` | 原子改名 `SKILL.md` ⇄ `SKILL.md.disable` 控制可见性：**全局生效**，切组会重排磁盘 |
+独立的真实注册表集成测试需使用 DSH Desktop 自带的 Electron，设置 `ELECTRON_RUN_AS_NODE=1`、`DSH_SCOPE_INTEGRATION=1` 并由 `DSH_NODE_EXECUTABLE` 运行 `test/scope.test.js`。仅操作独立的 Cordis 上下文。
 
-scope 引擎下磁盘必须保留可发现的 `SKILL.md`（引擎需要先从官方 provider 取到真实定义才能遮蔽它），
-因此首次启用会把历史 `.disable` 文件改回来**一次**，此后切组不再触碰磁盘。
+[工具指南](skills/skill-grouping/SKILL.md) · [升级记录](CHANGELOG.md) · [English](README_EN.md)
 
-**旧引擎仍需要 skill-only 预设**：DSH 默认从多个根合并加载技能（`~/.agents/skills`、项目根、bundled），改名只作用于导入目标那一份，其他根里同名技能照样能被发现。需要 multi-root 兼容时运行：
-
-```bash
-node scripts/apply-skill-only-preset.mjs             # 追加 skill-only 预设，并设为默认
-node scripts/apply-skill-only-preset.mjs --refresh   # DSH 升级后重新对齐官方插件表
-bash scripts/install.sh                              # 或 install.ps1：装完会提示这一步
-```
-
-脚本从**你本机已安装的** `@deepseek-ai/dsh-web-app/presets/standard.patch.yml` 复制完整能力表，只把 `skill-filesystem` 改成单一根（`includeDefaultRoots: false` + `customSkillDirs: [导入目标]`），因此 DSH 升级后不会和官方预设漂移；写前自动备份该 profile 的 `cordis.patch.yml`。之后**完全重启 `dsh web`**。原理见 [docs/how-it-works.md](docs/how-it-works.md#8-按会话的可见性引擎scope-engine)。
-
-> **DSH 版本差异**：0.1.7 起，预设是 profile 组合里的**声明式行**（`@deepseek-ai/dsh-agent-preset`），默认值来自 `agent-preset-registry` 行的 `config.default`；0.1.6 及更早则是 `$DSH_HOME/.agent-presets/<id>/` 目录 + `settings.yaml` 的 `agent-presets.default`。**旧目录形式在 0.1.7 已被完全移除**（`settings.yaml` 也只剩 `settings.yaml.imported`），继续留在那里会让会话恢复直接失败：`Unknown agent preset: <id> (gateway/internal)`。
-
-## 配置
-
-全部保存在 `$DSH_HOME/skill-mgmt.json`（写入受跨进程锁保护）：
-
-| 字段 | 说明 |
-| --- | --- |
-| `sourceDirs` | 技能来源目录，默认 `~/.agents/skills`、`$DSH_HOME/skills` |
-| `importTarget` | 导入目标，默认 `$DSH_HOME/skills` |
-| `groups` | 分组数组：`{id, name, skills: [{name, enabled}]}` |
-| `defaultGroup` | 默认分组 id；`null` = 全部启用；`__all_off__` = 全部禁用 |
-| `perSessionGroups` | 会话级分组；scope 引擎下**每个会话独立生效**，rename 引擎下仅记录 |
-| `disabled` | 禁用清单（rename 引擎的磁盘状态；scope 引擎下为空） |
-| `engine` | `"auto"`（默认，自动探测）/ `"scope"` / `"rename"` |
-| `scopeNormalized` | scope 引擎是否已完成"把 `.disable` 改回来"的一次性迁移 |
-
-## AI 自主管理（`skillmg_*` 工具）
-
-| 工具 | 作用 |
-| --- | --- |
-| `skillmg_get_config` / `skillmg_scan` | 查看配置、列出技能 |
-| `skillmg_import` | 导入技能（`overwrite` 可覆盖） |
-| `skillmg_create_group` / `skillmg_update_group` / `skillmg_delete_group` | 分组管理 |
-| `skillmg_set_default_group` | 设置默认组（空串=全部启用，`__all_off__`=全部禁用） |
-| `skillmg_set_session_group` / `skillmg_get_session` | 会话级分组覆盖 |
-| `skillmg_debug_catalog` | 运行时技能目录快照（诊断） |
-
-## 项目结构
-
-```
-dsh-skill-manager/
-├── lib/          # 宿主端 index.js + 浏览器端 client.js
-├── presets/      # 预设格式说明（0.1.7 起由 scripts/apply-skill-only-preset.mjs 生成）
-├── skills/       # 自动维护的 companion 技能 skill-grouping
-├── scripts/      # 安装脚本 + apply-skill-only-preset.mjs（写入 skill-only 预设）
-├── docs/         # 架构、原理、上手文档
-├── screenshots/
-├── cordis.patch.yml
-└── package.json
-```
-
-## 工作机制与限制
-
-- 停用 = `SKILL.md` 原子改名 `SKILL.md.disable`，技能从模型目录消失；启用 = 改回。依赖 DSH（rc 系列）「只识别精确文件名 `SKILL.md`」的语义；若官方改变此规则需回退 `disable-model-invocation` 字段方案（代码已兼容并会清理旧标记）。
-- 多根加载会绕过分组启停——按上文用 `scripts/apply-skill-only-preset.mjs` 启用 **skill-only 预设**即可解决。
-- **DSH 0.1.7+**：`skillmg_*` 工具的返回值会按声明的输出 schema 校验（声明为 `{ type: 'json' }`）；0.1.6 及更早不校验，因此本插件同时兼容两个分支。
-- 会话级覆盖（`perSessionGroups`）当前仅记录，模型目录仍由默认组决定。
-- 主要在 Windows 开发测试；macOS/Linux 路径使用 `~` 与 `$DSH_HOME` 语义，欢迎反馈。
-- 浏览器上传仅支持文本文件（SKILL.md 场景），单文件 ≤ 2MB，总内容 ≤ 16MB。
-
-## 许可证
-
-[MIT](LICENSE) © 2026 沐云 (Mvyvn)
+MIT · 沐云 (Mvyvn)
